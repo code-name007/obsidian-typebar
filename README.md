@@ -2,21 +2,45 @@
 
 在 Obsidian 的 Markdown 编辑器里，给长篇写作留一张安静的桌子。
 
-[下载 1.0.0 完整安装包](https://github.com/code-name007/obsidian-typebar/releases/download/1.0.0/typebar-1.0.0.zip)　·　[版本记录](https://github.com/code-name007/obsidian-typebar/releases)　·　[使用手册](docs/manual.md)　·　[English](docs/english.md)
+[下载 2.0.0 完整安装包](https://github.com/code-name007/obsidian-typebar/releases/download/2.0.0/typebar-2.0.0.zip)　·　[版本记录](https://github.com/code-name007/obsidian-typebar/releases)　·　[使用手册](docs/manual.md)　·　[English](docs/english.md)
 
-![灯下稿纸，使用虚构短文演示暖光和京巴伴写](docs/images/desk.png)
+![一盏残灯与三栏写作预览。中间是示例稿件，右侧为模拟的 Claudian 面板](docs/images/workspace.png)
 
-铅字保留文件树、标签页、分栏和侧栏。点击左侧的 **T** 进入沉浸写作，换一篇稿子，书桌还在。再次点击即可恢复原来的界面。
+点左侧的 **T**，桌上亮起一盏灯。左边可以翻目录、查旧稿，右边可以开着智能体。再点一次 **T**，退出写作。
+
+## 让整个窗口跟着稿纸换色
+
+打开 **Aa → 界面**，或在命令面板搜索 **全局主题与液态玻璃**。
+
+| 模式 | 效果 |
+| --- | --- |
+| 全局主题 | 标签、文件树、侧栏、搜索和设置一起换色。可选一盏残灯、松间夜读、旧刊初印、雪夜书斋。 |
+| 跟随外观 | 稿纸和写作工具采用当前 Obsidian 主题的底色、文字色和强调色。 |
+| 仅稿纸 | 只调整书写区和铅字工具，保留原有的工作区。 |
+
+喜欢「旧刊初印」的南西油墨宋，也想要「松间夜读」的深绿侧栏，可以先选「旧刊初印」，打开 **分开搭配**，再点「松间夜读」。点 **保存这套搭配**，取个名字。下次在 **Aa → 风格 → 我的风格** 调回来。
+
+打开 **常驻主题**，退出写作后窗口仍保留这套颜色。关闭它再退出写作，就能回到原来的外观。插件不会更改 Obsidian 里选中的主题。
+
+![松间夜读的主题选择与玻璃控件](docs/images/appearance.png)
+
+液态玻璃有关闭、轻薄、标准、浓厚四档。切换标签时，高光滑到下一个标签。需要安静一点，可以打开 **减少动效**。正文和光标始终清晰。
+
+以上两张为交互样稿，使用虚构稿件和示例对话。右上角色点用于预览，正式插件通过 **Aa → 界面** 切换。Claudian 需要另行安装，窗口布局随原主题、平台和插件而异。
 
 ## 安装
 
-需要 Obsidian 1.8.7 或更高版本。1.0.0 在 Mac 桌面端完成实测。其他平台欢迎反馈。
+需要 Obsidian 1.8.7 或更高版本。2.0.0 在 Mac 桌面端完成实测。其他平台欢迎反馈。
 
-1. 在 [Releases](https://github.com/code-name007/obsidian-typebar/releases/latest) 的 Assets 区下载 **typebar-1.0.0.zip**，约 125 MiB，含离线字库。GitHub 自动生成的 Source code 压缩包供开发使用。
+1. 在 [Releases](https://github.com/code-name007/obsidian-typebar/releases/latest) 的 Assets 区下载 **typebar-2.0.0.zip**，约 125 MiB，含离线字库。GitHub 自动生成的 Source code 压缩包供开发使用。
 2. 解压，把整个 `typebar` 文件夹放进目标库的 `.obsidian/plugins/`。检查 `typebar/manifest.json`、`typebar/main.js`、`typebar/styles.css` 和 `typebar/fonts/` 在同一级。Mac 的 Finder 可按 ⌘ ⇧ . 显示隐藏目录。
 3. 重新加载 Obsidian，在「设置 → 第三方插件」启用「铅字」。首次使用可先在测试库试写。
 
 升级前先停用插件，把旧目录备份到插件目录以外，再放入完整新版。保留相同的插件 ID 和本机设置。仅支持手动安装，暂未上架社区目录。
+
+### 只想换外观
+
+[下载独立主题 Typebar](https://github.com/code-name007/obsidian-typebar/releases/download/2.0.0/typebar-theme-2.0.0.zip)，解压到库内的 `.obsidian/themes/Typebar/`，确认该目录下直接放有 `manifest.json` 和 `theme.css`，再在 Obsidian 的「设置 → 外观」选择 Typebar。独立主题有深色和浅色两种配色，只有样式文件和许可。安装完整插件即可使用四套配色和交互动效，独立主题可按需选装。
 
 ## 从第一行开始
 
@@ -45,7 +69,7 @@
 
 ## 开发与反馈
 
-使用 Node.js 18 或更新版本，在仓库根目录运行 `npm test`。构建和离线测试使用 Node.js 标准库，无需安装依赖。输出位于 `dist/typebar/`。更多信息见 [贡献指南](CONTRIBUTING.md)。
+使用 Node.js 18 或更新版本，在仓库根目录运行 `npm test`。构建和离线测试使用 Node.js 标准库，无需安装依赖。插件输出到 `dist/typebar/`，独立主题输出到 `dist/Typebar-Theme/`。更多信息见 [贡献指南](CONTRIBUTING.md)。
 
 [反馈使用问题](https://github.com/code-name007/obsidian-typebar/issues) 时，请附平台、版本和最小复现步骤，使用虚构文字代替个人稿件。敏感问题请参阅 [安全说明](SECURITY.md)。
 

@@ -324,8 +324,9 @@ const lampRanges = {
   spread: ["扩散", 35, 165, "°"],
   range: ["范围", 20, 100, "%"]
 };
+// @bundle-workspace
 function defaults(pad = false) {
-  return { ...blank, latin:"auto", quiet:true, expand:false, glassTint:42, paper: "carbon", face: "print", size: pad ? 20 : 21, leading: pad ? 1.9 : 2, columns: pad ? 28 : 32, tracking: 0.045, gap: 0.45, focus: false, follow: true, indent: true, colors: {}, lamp: { ...lampDefaults } };
+  return { ...blank, appearance:{...appearanceDefaults}, latin:"auto", quiet:true, expand:false, glassTint:42, paper: "carbon", face: "print", size: pad ? 20 : 21, leading: pad ? 1.9 : 2, columns: pad ? 28 : 32, tracking: 0.045, gap: 0.45, focus: false, follow: true, indent: true, colors: {}, lamp: { ...lampDefaults } };
 }
 // The plugin stores only JSON values scoped to this vault on this device.
 // A successful call alone does not guarantee the host kept the write.
@@ -376,6 +377,7 @@ function validate(saved, pad) {
   const o = defaults(pad);
   if (!saved || typeof saved !== "object") return o;
   if(typeof saved.latin==="string" && Object.hasOwn(latin,saved.latin))o.latin=saved.latin; if(typeof saved.quiet==="boolean")o.quiet=saved.quiet;
+  o.appearance=appearance(saved.appearance);
   if(Number.isFinite(saved.glassTint)&&saved.glassTint>=0&&saved.glassTint<=100) o.glassTint=Math.round(saved.glassTint);
   if (typeof saved.paper==="string" && Object.hasOwn(papers,saved.paper)) o.paper = saved.paper;
   if (styles.includes(saved.face)) o.face = saved.face;
@@ -413,6 +415,10 @@ function captureStyle(options) {
   const settings = Object.fromEntries(appearanceKeys.map((key) => [key, options[key]]));
   settings.colors = { [options.paper]: trio(options).slice() };
   if (options.lamp) settings.lamp = { ...options.lamp };
+  if(options.appearance){
+    const {mode,room,glass}=appearance(options.appearance);
+    settings.appearance={mode,room,glass};
+  }
   return settings;
 }
 function rgb(hex2) {
@@ -564,11 +570,18 @@ var vars = ["scale", "page", "ink", "red", "size", "leading", "measure", "tracki
 function dress(root, o, plugin) {
   fitPrintFont(plugin,root.ownerDocument,o.face);
   glassLevel(root,o.glassTint);
+  setMaterial(root,o.appearance);
   root.dataset.tbPaper = o.paper;
   root.dataset.tbFace = o.face;
   root.classList.toggle("tb-folio",pageThemes.has(o.paper));
   for (const k of ["follow", "focus", "indent"]) root.classList.toggle("tb-" + k, !!o[k]);
-  const [bg, ink, mark] = trio(o);
+  const [bg, ink, mark] = displayColors(plugin,root,o);
+  if(o.appearance?.mode==="host"){
+    root.dataset.tbNative="";
+    root.style.setProperty("--tb-native-rgb",rgb(bg).join(" "));
+    root.style.setProperty("--tb-native-ink",ink);
+    root.style.setProperty("--tb-native-button",contrast(bg,mark)>=4.5?mark:blend(mark,ink,.64));
+  }else if(root.dataset.tbNative!==undefined)clearNative(root);
   const light = isPaleSheet(bg);
   const neutral = light ? "#17191B" : "#F0EFEA";
   const accent = contrast(bg, mark) >= 2.4 ? mark : neutral;
@@ -590,12 +603,18 @@ function dress(root, o, plugin) {
   for (const k of vars) root.style.setProperty("--tb-" + k, v[k]);
   root.dataset.tbTone = light ? "light" : "dark";
 }
+function clearNative(root){
+  delete root.dataset.tbNative;
+  for(const key of ["rgb","ink","button"])root.style.removeProperty("--tb-native-"+key);
+}
 function undress(root) {
+  clearNative(root);
   root.classList.remove("tb-folio","tb-silent","tb-wear","tb-bleed","tb-typing","tb-lamp-on");
   for(const k of ["font","title","blur","strength","drift","grain","wear","lamp-rgb","lamp-power","lamp-surface","lamp-room"])root.style.removeProperty("--tb-"+k);
   root.style.removeProperty("--tb-glass-strength");
   delete root.dataset.tbPaper;
   delete root.dataset.tbFace;
+  delete root.dataset.tbGlass;delete root.dataset.tbStill;delete root.dataset.tbLite;
   delete root.dataset.tbTone;
   root.classList.remove("tb-follow", "tb-focus", "tb-indent");
   for (const k of vars) root.style.removeProperty("--tb-" + k);
@@ -629,7 +648,7 @@ function tbFrameList(draw) {
 }
 function glassResize(host,next,change) {
   const panel=host.closest?.(".tb-side");
-  if(!panel || !panel.isConnected || panel.ownerDocument.hidden || !panel.animate ||
+  if(!panel || stillGlass(host) || !panel.isConnected || panel.ownerDocument.hidden || !panel.animate ||
       panel.ownerDocument.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches){
     change();return;
   }
@@ -685,7 +704,7 @@ function setupSegments(group) {
     const distance=to-from;
     motion?.cancel();motion=null;
     current=to;display(to);
-    if(first||group.ownerDocument.hidden||less.matches||!lens.animate||!lens.offsetWidth||Math.abs(distance)<.002)return;
+    if(first||stillGlass(group)||group.ownerDocument.hidden||less.matches||!lens.animate||!lens.offsetWidth||Math.abs(distance)<.002)return;
     const flex=Math.min(.22,Math.abs(distance)*(touch ? .13 : .084));
     const keyframes=tbFrameList(t=>{
       const x=from+distance*tbSpring(t,touch);
@@ -735,7 +754,7 @@ function setupSegments(group) {
     }
     const x=drag.index===current?current+dx/drag.width:(e.clientX-drag.first)/drag.width-.5;
     const f=clamp(x);
-    display(f+(less.matches?0:.058*Math.tanh((x-f)*2.5)));
+    display(f+(less.matches||stillGlass(group)?0:.058*Math.tanh((x-f)*2.5)));
     buttons.forEach((b,i)=>b.classList.toggle("tb-nearest",i===Math.round(f)));
   });
   function finish(e,cancel=false) {
@@ -836,7 +855,7 @@ function glassSurface(host,items){
     held=null;
   }
   function illuminate(event){
-    if(doc.hidden || reduced.matches || simple.matches || (!event.buttons&&event.pointerType==="touch"&&event.type!=="pointerdown"))return;
+    if(doc.hidden || stillGlass(host) || reduced.matches || simple.matches || (!event.buttons&&event.pointerType==="touch"&&event.type!=="pointerdown"))return;
     const item=surfaceFor(event.target);
     if(item!==hot)resetHot();
     if(!item)return;
@@ -845,7 +864,7 @@ function glassSurface(host,items){
     const touch=event.pointerType!=="mouse";
     const step=time=>{
       lightingFrame=0;
-      if(!hot || !hot.isConnected || !hotPoint || hot.hidden)return;
+      if(!hot || !hot.isConnected || !hotPoint || hot.hidden || stillGlass(host))return;
       const r=hot.getBoundingClientRect();
       const x=Math.max(0,Math.min(r.width,hotPoint[0]-r.left));
       const y=Math.max(0,Math.min(r.height,hotPoint[1]-r.top));
@@ -862,7 +881,7 @@ function glassSurface(host,items){
     lightingFrame=win.requestAnimationFrame(step);
   }
   function press(e){
-    if(e.button!==0||reduced.matches)return;
+    if(e.button!==0||stillGlass(host)||reduced.matches)return;
     const element=surfaceFor(e.target);
     if(!element)return;
     const target=e.target.closest("button,select,summary,input[type=range],.tb-quick-color");
@@ -880,7 +899,7 @@ function glassSurface(host,items){
     if(e.pointerType!=="mouse")resetHot();
   }
   function refract(item) {
-    if(!supported||simple.matches||!item.isConnected||item.hidden||item.classList.contains("tb-sizing"))return;
+    if(!supported||(host.dataset?.tbGlass==="off"||host.dataset?.tbLite!=null)||simple.matches||!item.isConnected||item.hidden||item.classList.contains("tb-sizing"))return;
     const w=item.offsetWidth,h=item.offsetHeight;
     if(!w||!h)return;
     const r=Math.min(parseFloat(win.getComputedStyle(item).borderTopLeftRadius)||22,w/2,h/2);
@@ -944,7 +963,7 @@ function glassSurface(host,items){
   function morph(from,to,opening,previous) {
     const a=previous||snapshot(from);
     cancelMorph();
-    if(doc.hidden || reduced.matches || !a || !to?.isConnected || typeof host.animate!=="function")return;
+    if(doc.hidden || stillGlass(host) || reduced.matches || !a || !to?.isConnected || typeof host.animate!=="function")return;
     const b=to.getBoundingClientRect(),bounds=host.getBoundingClientRect();
     if(!b.width||!b.height||!bounds.width||!bounds.height)return;
     const sx=host.offsetWidth/bounds.width,sy=host.offsetHeight/bounds.height;
@@ -986,6 +1005,13 @@ function glassSurface(host,items){
 
   return {
     morph,cancelMorph,snapshot,
+    material(){
+      if(stillGlass(host))calm();
+      if((host.dataset?.tbGlass==="off"||host.dataset?.tbLite!=null)){
+        for(const el of items)el.style.removeProperty("--tb-curve");
+        index.clear();defs.replaceChildren();
+      }else items.forEach(refract);
+    },
     release(node){
       if(node===hot)resetHot();
       if(node._tbAdjust){
@@ -1065,7 +1091,12 @@ function controls(host, p, lightingOnly = false) {
   add(specimen, "span", "tb-specimen-text", "窗外落雪。  Paris, 1926.");
   const nav = add(wrap, "div", "tb-nav");
   nav.hidden = lightingOnly;
-  const tabNames = ["风格", "排版", "书写", "质感", "灯光"];
+  const tabNames = ["风格", "排版", "书写", "质感", "灯光", "界面"];
+  const lookTab=tabNames.indexOf("界面");
+  function leaveHostColors(){
+    if(o.appearance?.mode==="host")o.appearance={...o.appearance,mode:"paper"};
+  }
+
   const lightingTab = tabNames.indexOf("灯光");
   let at = lightingOnly ? lightingTab : 0;
   const pages = tabNames.map((name, i) => {
@@ -1073,6 +1104,7 @@ function controls(host, p, lightingOnly = false) {
       if(at===i)return;
       glassResize(host,pages[i].panel,()=>{at=i;refresh()});
     });
+    named(tab,name);
     const panel = add(wrap, "section", "tb-pane");
     named(panel, name);
     return { tab, panel };
@@ -1090,7 +1122,7 @@ function controls(host, p, lightingOnly = false) {
     const [name,paper,face,west,palette]=preset;
     const inkStyle=Object.hasOwn(pressRooms,paper);
     const b=click(inkStyle?pressGrid:index<2?presets:libraryRows,"tb-preset","",()=>{
-      applyTheme(o,preset);
+      leaveHostColors();applyTheme(o,preset);
       refresh();p.commit();
     });
     b.dataset.key=paper;
@@ -1157,12 +1189,15 @@ function controls(host, p, lightingOnly = false) {
   stylePicker.onchange = () => {
     const entry = library.find((entry) => entry.choice === stylePicker.value);
     if (!entry) return;
-    const { colors: palette, ...settings } = captureStyle(entry.settings);
+    const { colors: palette, appearance: look, ...settings } = captureStyle(entry.settings);
+    if(look)o.appearance=appearance({...o.appearance,...look});
+    else leaveHostColors();
     Object.assign(o, settings);
-    Object.assign(o.colors, palette);
+    // Reapplying an untouched preset should not create a custom colour entry.
+    if(o.colors[o.paper]||!sameRecord(trio(o),palette[o.paper]))Object.assign(o.colors,palette);
     stylePicker.value = "";
-    refresh();
     p.commit();
+    refresh();
     styleStatus.textContent = "已应用「" + entry.name + "」";
   };
   nameInput.oninput = () => {
@@ -1211,9 +1246,9 @@ function controls(host, p, lightingOnly = false) {
   const tuning = add(paperTools, "div", "tb-tuning");
   for (const [i, label] of ["背景", "文字", "点缀"].entries()) {
     let apply = function(c, editing) {
-      const next = trio(o).slice();
+      const next = displayColors(p,specimen,o).slice();
       if(next[i].toUpperCase()===c.toUpperCase())return;
-      next[i] = c.toUpperCase();
+      leaveHostColors();next[i] = c.toUpperCase();
       o.colors[o.paper] = next;
       refresh(editing);
       p.commit();
@@ -1223,11 +1258,11 @@ function controls(host, p, lightingOnly = false) {
     const range = add(r, "input", "tb-slider tb-tone");
     Object.assign(range, { type: "range", min: 0, max: 100, step: 0.25 });
     named(range, label + "明度");
-    const code = colorCode(r, label + "色值", () => trio(o)[i], apply);
+    const code = colorCode(r, label + "色值", () => displayColors(p,specimen,o)[i], apply);
     let base = null;
-    range.onpointerdown = () => base = trio(o)[i];
+    range.onpointerdown = () => base = displayColors(p,specimen,o)[i];
     range.oninput = () => {
-      base = base || trio(o)[i];
+      base = base || displayColors(p,specimen,o)[i];
       apply(recolor(base, Number(range.value) / 100), range);
     };
     range.onchange = range.onblur = () => {
@@ -1386,9 +1421,13 @@ function controls(host, p, lightingOnly = false) {
     toggles[k] = t;
   }
   add(writing, "div", "tb-footnote", p.preview ? "向上翻阅后，点「回到落笔处」继续。试写页不保存正文，关闭前请导出。" : "回看上文后，点页脚的「回到落笔处」续写。");
+  const syncAppearance=appearanceControls(pages[lookTab].panel,p,{add,click,named,state,refresh});
+  const hostNote=add(colors,"div","tb-footnote","当前使用 Obsidian 配色。换纸、选用个人风格或调色，将恢复独立稿纸。");
   const actions = add(wrap, "div", "tb-actions");
   const reset = click(actions, "tb-reset", "还原此配色", () => {
-    if(at===3)Object.assign(o,blank);else if (at === 0) delete o.colors[o.paper];
+    if(at===lookTab)o.appearance={...appearanceDefaults};
+    else if(at===3)Object.assign(o,blank);
+    else if(at===0){leaveHostColors();delete o.colors[o.paper]}
     else {
       const source = defaults(p.mobile);
       for (const key of at === 1 ? [...Object.keys(props), "face","latin"] : Object.keys(toggles)) o[key] = source[key];
@@ -1396,7 +1435,15 @@ function controls(host, p, lightingOnly = false) {
     refresh();
     p.commit();
   });
+  const saveLook=click(actions,"tb-look-save","保存这套搭配",()=>{
+    pages[0].tab.click();
+    if(styleForm.hidden)openSave.click();
+    else nameInput.focus();
+    nameInput.scrollIntoView?.({block:"nearest"});
+  });
+  named(saveLook,"保存这套搭配");
   function change(k, v) {
+    if(k==="paper")leaveHostColors();
     o[k] = v;
     refresh();
     p.commit();
@@ -1408,6 +1455,9 @@ function controls(host, p, lightingOnly = false) {
   }
   const syncPage=setupSegments(nav),syncRays=setupSegments(lamps);
   function refresh(editing) {
+    setMaterial(wrap,o.appearance);
+    syncAppearance();
+    hostNote.hidden=o.appearance?.mode!=="host";
     dress(specimen, o,p);
     const amount=o.glassTint??42;
     glassInput.value=amount;
@@ -1415,7 +1465,7 @@ function controls(host, p, lightingOnly = false) {
     glassOutput.textContent=amount+"%";
     glassInput.setAttribute("aria-valuetext",amount+"%");
     const parent=host.closest?.(".tb-dialog");
-    if(parent)glassLevel(parent,amount);
+    if(parent){setMaterial(parent,o.appearance);glassLevel(parent,amount)}
     lampToggle.setAttribute("aria-checked", String(o.lamp.enabled));
     for (const {b,mode} of modeButtons)state(b,o.lamp.mode===mode);
     lightHelp.textContent=lampDescriptions[o.lamp.mode]+"「环境」调整纸面底光。";
@@ -1444,7 +1494,7 @@ function controls(host, p, lightingOnly = false) {
       sw.style.color = fg;
       sw.style.setProperty("--chip-ink", mark);
     }
-    const v = trio(o);
+    const v = displayColors(p,specimen,o);
     lines.forEach(({ code, pick, range }, i) => {
       if (code !== editing) code.value = v[i].toUpperCase();
       if (pick.value.toUpperCase() !== v[i].toUpperCase()) pick.value = v[i];
@@ -1491,7 +1541,9 @@ function controls(host, p, lightingOnly = false) {
     if(chosenRoom)pressShelf.dataset.selected="true";else delete pressShelf.dataset.selected;
     moreThemes.querySelector("summary").textContent=!chosenRoom&&themeButtons.slice(2).some(t=>t.paper===o.paper)?"更多风格 · "+papers[o.paper][0]:"更多风格";
     paperTools.querySelector("summary").textContent=marks.includes(o.paper)?"纸色与墨色 · "+papers[o.paper][0]:"纸色与墨色";
-    reset.hidden=at===lightingTab || (at===0&&!o.colors[o.paper]);
+    reset.hidden=at===lightingTab || (at===0&&(!o.colors[o.paper]||o.appearance?.mode==="host"));
+    saveLook.hidden=at!==lookTab;
+    if(at===lookTab)reset.textContent="还原界面设置";
     for (const [k, { input, out, min, max }] of Object.entries(sliders)) {
       input.value = o[k];
       input.style.setProperty("--tb-pct", 100 * (o[k] - min) / (max - min) + "%");
@@ -2168,6 +2220,7 @@ class CompanionSettings extends import_obsidian.Modal{
   onOpen(){
     this.setTitle('铅字 · 伴写设置');
     this.modalEl.classList.add('tbk-modal');
+    setMaterial(this.modalEl,this.p.options.appearance);
     glassLevel(this.modalEl,this.p.options.glassTint);
     this.glass=glassSurface(this.modalEl,[this.modalEl]);
     this.clean=TypebarMates.panel(this.contentEl,this.p.mates,()=>this.p.commitMates(),()=>this.close());
@@ -2178,7 +2231,7 @@ function addCompanionSettings(host,plugin){
   const b=host.ownerDocument.createElement('button');
   b.type='button';b.className='tbk-settings-btn';b.textContent='伴写 · 形象与位置';
   b.onclick=()=>plugin.showMates();
-  (host.querySelector('.tb-pref [aria-label=书写]')||host.querySelector('.tb-pref')||host).appendChild(b);
+  (host.querySelector('.tb-pref .tb-pane[aria-label=书写]')||host.querySelector('.tb-pref')||host).appendChild(b);
 }
 // Book layouts are optional display settings. Nothing here is inserted into a note.
 const pageThemes = new Set(["folio", "letter", "snow", "studio0", "studio3",...pressStyles.map(x=>x[1])]);
@@ -2808,6 +2861,7 @@ var PaperDialog = class extends import_obsidian.Modal {
   onOpen() {
     this.setTitle("铅字 · 排版");
     this.modalEl.classList.add("tb-dialog");
+    setMaterial(this.modalEl,this.owner.options.appearance);
     glassLevel(this.modalEl,this.owner.options.glassTint);
     this.glass=glassSurface(this.modalEl,[this.modalEl]);
     const actions = controls(this.contentEl, this.owner);
@@ -3433,7 +3487,7 @@ function writingDesk(plugin, view, root) {
   listen(foot,"focusin",revealFoot);
   listen(doc,"visibilitychange",playback);
   const api={
-    refresh,show,close,toggleProof,showReturn,reflectEdit,stopFlow,
+    refresh,show,close,toggleProof,showReturn,reflectEdit,stopFlow,material:glass.material,
     yieldKeys(){
       if(!root.contains(doc.activeElement))releaseKeys();
       cancelEdge();
@@ -3496,18 +3550,11 @@ function studioMarkdown(workspace) {
     (!leaf.view.getViewType||leaf.view.getViewType()==="markdown"));
 }
 function tintWorkspace(host,o){
-  const [paper,,accent]=trio(o);
-  const dark=host.ownerDocument?.body?.classList.contains("theme-dark");
-  const pale=isPaleSheet(paper);
-  const room=pressRooms[o.paper];
-  const bg=room?room[dark?0:1]:dark?blend("#232321",pale?"#302F2C":paper,.26):
-    blend("#eeeae2",pale?paper:"#F0EFEA",.22);
-  const text=dark?"#E8E0D3":"#3A342D";
-  const chosen=contrast(bg,accent)>=3.9?accent:(dark?"#EAC393":"#873E21");
-  const colors=[bg,text,chosen];
+  const r=studioRooms[roomFor(o)];
+  const colors=[r.base,r.ink,r.accent];
   for(let i=0;i<colors.length;i++)if(host.style.getPropertyValue(studioShellProps[i])!==colors[i])
     host.style.setProperty(studioShellProps[i],colors[i]);
-  host.classList.add("tb-studio");
+  if(!host.classList.contains("tb-studio"))host.classList.add("tb-studio");
 }
 function clearWorkspace(host) {
   host.classList.remove("tb-studio");
@@ -3701,18 +3748,22 @@ var Typebar = class extends import_obsidian.Plugin {
         }
       });
     }
+    this.addCommand({id:"workspace-appearance",name:"全局主题与液态玻璃",icon:"palette",callback:()=>{
+      if(this.dialog)return;
+      this.dialog=new PaperDialog(this);
+      this.dialog.open();
+      this.dialog?.contentEl?.querySelector(".tb-tab[aria-label='界面']")?.click();
+    }});
     this.addSettingTab(new Preferences(this.app, this));
-    for (const event of ["layout-change", "file-open", "active-leaf-change"]) {
+    for (const event of ["layout-change", "file-open", "active-leaf-change", "window-open", "window-close"]) {
       this.registerEvent(this.app.workspace.on(event, () => this.scheduleStudio()));
     }
     if(this.app.workspace.onLayoutReady)this.app.workspace.onLayoutReady(()=>{
-      if(!this.studioStopped&&this.studio)this.scheduleStudio();
+      if(!this.studioStopped&&(this.studio||hasPinnedTheme(this)))this.scheduleStudio();
     });
-    this.registerEvent(this.app.workspace.on("css-change",()=>{
-      if(!this.studio||this.studioStopped)return;
-      for(const host of this.studioHosts)tintWorkspace(host,this.options);
-      for(const item of this.mounted)if(item.root)item.view.requestMeasure();
-    }));
+    this.registerEvent(this.app.workspace.on("css-change",()=>this.themeChanged()));
+    // Obsidian can switch light/dark bases independently of theme updates.
+    this.onHostModeChange=()=>{if(this.options.appearance.mode==="host")this.themeChanged()};
     if (this.app.vault?.on) this.registerEvent(this.app.vault.on("rename",(file,path)=>moveJot(this,file,path)));
   }
   writerDefaults(pad=this.mobile){return writerStart(pad)}
@@ -3743,6 +3794,8 @@ var Typebar = class extends import_obsidian.Plugin {
         const options=validate(item.settings,this.mobile);
         if(options.lamp&&!item.settings.lamp?.mode)options.lamp.mode="up";
         if(typeof item.settings.lamp?.enabled!=="boolean"&&item.settings.paper!=="lamp")delete options.lamp;
+        // Pre-2.0 styles inherit the current workspace and glass preferences.
+        if(!isRecord(item.settings.appearance))delete options.appearance;
         const entry={name,settings:captureStyle(options)};
         // Compare against the version actually shown to the user when they
         // pressed Update. Keep this stamp out of saved data and exported styles.
@@ -3774,6 +3827,7 @@ var Typebar = class extends import_obsidian.Plugin {
         // this version's schema without rewriting unrelated rows.
         const settings={...old.settings,...chosen};
         if(isRecord(old.settings.lamp))settings.lamp={...old.settings.lamp,...chosen.lamp};
+        if(isRecord(old.settings.appearance))settings.appearance={...old.settings.appearance,...chosen.appearance};
         if(isRecord(old.settings.colors))settings.colors={...old.settings.colors,...chosen.colors};
         entries[index]={...old,name,settings};
       }
@@ -3796,14 +3850,20 @@ var Typebar = class extends import_obsidian.Plugin {
     } catch {
       this.warn("排版设置未能确认保存，当前窗口仍可继续写作。");
     }
+    this.refreshWorkspace();
+    const material=this.options.appearance.glass+":"+this.options.appearance.still;
     const next = metrics(this.options);
     for (const { root,desk } of this.pages.values()) {
       if (next === this.metrics) dress(root, this.options,this);
       else this.reflow(root, () => dress(root, this.options,this));
       desk?.refresh();
     }
+    if(material!==this.glassKey){
+      this.glassKey=material;
+      for(const entry of this.pages.values())entry.desk?.material?.();
+      this.dialog?.glass?.material?.();
+    }
     this.metrics = next;
-    for(const host of this.studioHosts)tintWorkspace(host,this.options);
     for(const e of this.readers.values())e.paint();
     for (const item of this.mounted) item.requestLamp();
   }
@@ -3845,6 +3905,10 @@ var Typebar = class extends import_obsidian.Plugin {
     this.studioQueued=false;
     this.studioObservers=new Map();
     this.studioHosts=new Set();
+    this.uiBindings=new Map();
+    this.nativeColors=new WeakMap();
+    this.lookSignature="";
+    this.glassKey="";
     this.readers=new Map();
     this.lastWriter=null;
     this.solo=null;
@@ -3883,8 +3947,8 @@ var Typebar = class extends import_obsidian.Plugin {
     for(const view of Array.from(this.pages.keys()))this.detach(view,true);
     for(const entry of this.readers.values())entry.destroy();
     this.readers.clear();
-    for(const host of this.studioHosts)clearWorkspace(host);
-    this.studioHosts.clear();
+    this.releaseWorkspace();
+    if(hasPinnedTheme(this))this.updateStudioHosts([]);
     this.lastWriter=null;this.solo=null;
     this.spots=new WeakMap();
     if(!this.dialog)for(const bank of this.printFonts.values())bank.close();
@@ -3894,32 +3958,65 @@ var Typebar = class extends import_obsidian.Plugin {
     this.studioFrame=null;
   }
   scheduleStudio(){
-    if(this.studioStopped||(!this.studio&&!this.pages.size)||this.studioQueued)return;
+    if(this.studioStopped||(!this.studio&&!this.pages.size&&!hasPinnedTheme(this))||this.studioQueued)return;
     this.studioQueued=true;
     queueMicrotask(()=>{
       this.studioQueued=false;
-      if(this.studioStopped||(!this.studio&&!this.pages.size))return;
+      if(this.studioStopped||(!this.studio&&!this.pages.size&&!hasPinnedTheme(this)))return;
       this.sweep();
       // Deferred views can swap their DOM immediately after the file event.
       const win=this.app.workspace.containerEl?.ownerDocument?.defaultView;
-      if(!this.studio||!win||this.studioFrame)return;
+      if((!this.studio&&!hasPinnedTheme(this))||!win||this.studioFrame)return;
       this.studioFrame={win,id:win.requestAnimationFrame(()=>{
         this.studioFrame=null;
-        if(!this.studioStopped&&this.studio)this.sweep();
+        if(!this.studioStopped&&(this.studio||hasPinnedTheme(this)))this.sweep();
       })};
     });
+  }
+  releaseWorkspace(){
+    for(const binding of this.uiBindings.values())binding.destroy();
+    this.uiBindings.clear();this.studioHosts.clear();
+    this.nativeColors=new WeakMap();this.lookSignature="";
+  }
+  themeChanged(){
+    if(this.studioStopped)return;
+    this.nativeColors=new WeakMap();
+    for(const binding of this.uiBindings.values())binding.paint(this.options);
+    if(this.options.appearance.mode==="host"){
+      for(const {root,desk} of this.pages.values()){dress(root,this.options,this);desk?.refresh()}
+      for(const entry of this.readers.values())entry.paint();
+      this.dialog?.contentEl?.querySelector(".tb-pref")?.tbSync?.();
+    }
+    for(const item of this.mounted)if(item.root)item.view.requestMeasure();
+  }
+  refreshWorkspace(){
+    if(!this.uiBindings||this.studioStopped)return;
+    const o=this.options;
+    const signature=[roomFor(o),o.appearance.mode,o.appearance.glass,o.appearance.still,o.appearance.pinned].join("/");
+    if(this.lookSignature===signature)return;
+    this.lookSignature=signature;
+    this.nativeColors=new WeakMap();
+    if(this.studio||hasPinnedTheme(this))this.updateStudioHosts(studioMarkdown(this.app.workspace));
+    else if(this.uiBindings.size)this.releaseWorkspace();
   }
   updateStudioHosts(leaves){
     const ws=this.app.workspace;
     const hosts=new Set();
     const host=studioBody(ws);
     if(host)hosts.add(host);
-    for(const leaf of leaves){
-      const win=leaf.containerEl?.closest?.(".app-container");
+    const include=leaf=>{
+      const win=leaf?.containerEl?.closest?.(".app-container");
       if(win&&win.ownerDocument!==host?.ownerDocument)hosts.add(win);
+    };
+    for(const leaf of leaves)include(leaf);
+    ws.iterateAllLeaves?.(include);
+    for(const [el,binding] of this.uiBindings)if(!hosts.has(el)){
+      binding.destroy();this.uiBindings.delete(el);this.nativeColors.delete(el.ownerDocument);
     }
-    for(const old of this.studioHosts)if(!hosts.has(old))clearWorkspace(old);
-    for(const el of hosts)if(!this.studioHosts.has(el))tintWorkspace(el,this.options);
+    for(const el of hosts){
+      if(!this.uiBindings.has(el))this.uiBindings.set(el,bindWorkspace(el,this.onHostModeChange));
+      this.uiBindings.get(el).paint(this.options);
+    }
     this.studioHosts=hosts;
   }
   watchRoot(view){
@@ -4017,9 +4114,10 @@ var Typebar = class extends import_obsidian.Plugin {
     item.requestLamp();
   }
   sweep(){
-    if(this.studioStopped||this.sweeping||(!this.studio&&!this.pages.size))return;
+    if(this.studioStopped||this.sweeping||(!this.studio&&!this.pages.size&&!hasPinnedTheme(this)))return;
     this.sweeping=true;
     try{
+      if(!this.studio&&hasPinnedTheme(this)){this.updateStudioHosts([]);return}
       const ws=this.app.workspace, leaves=studioMarkdown(ws);
       const present=new Set(leaves.map(l=>l.view));
       const active=ws.activeLeaf;

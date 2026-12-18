@@ -1920,8 +1920,8 @@ body.mod-macos .tb-windowed>.tb-desk::before {
   box-shadow:inset 0 .9px 1.6px #1c130f26,inset 0 -.9px 1px #ffffff35;
 }
 .tb-pref .tb-nav.tb-segments {position:sticky;top:0;z-index:3;backdrop-filter:blur(25px) saturate(136%)}
-:is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode),
-:is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode)[aria-pressed=true] {
+:is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode,.tb-ui-segment),
+:is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode,.tb-ui-segment)[aria-pressed=true] {
   z-index:1;
   position:relative;
   align-items:center;
@@ -1943,7 +1943,7 @@ body.mod-macos .tb-windowed>.tb-desk::before {
   transition:color .17s;
   touch-action:pan-y;
 }
-:is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode)[aria-pressed=true],
+:is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode,.tb-ui-segment)[aria-pressed=true],
 :is(.tb-pref,.tbk-box) .tb-segments.tb-sliding>button.tb-nearest,
 :is(.tb-pref,.tbk-box) .tb-segments>button:hover {
   color:var(--tb-seg-ink,#f8ecdb);
@@ -2001,7 +2001,7 @@ body.mod-macos .tb-windowed>.tb-desk::before {
   .tb-writing>.tb-desk .tb-glass-set,.tb-writing>.tb-desk button.tb-catalog.tb-glass,
   .tb-writing>.tb-desk-foot .tb-foot-actions.tb-glass {height:46px}
   .tb-writing>.tb-desk .tb-glass-set .tb-desk-key,.tb-writing>.tb-desk-foot .tb-foot-actions.tb-glass button,
-  :is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode) {min-width:44px;min-height:44px}
+  :is(.tb-pref,.tbk-box) .tb-segments>button:is(.tb-tab,.tb-ray-btn,.tbk-mode,.tb-ui-segment) {min-width:44px;min-height:44px}
   .tb-writing>.tb-quick.tb-glass {padding-block:2px}
 }
 @supports not (backdrop-filter:blur(10px)){
@@ -2188,101 +2188,6 @@ body.mod-macos .tb-windowed>.tb-desk::before {
 }
 /* Workspace trim is deliberately scoped. Agent editors, PDF canvases and
    command palettes keep their own text metrics, event routing and colours. */
-.tb-studio {
-  --tb-studio-low:color-mix(in srgb,var(--tb-studio-bg) 93%,var(--tb-studio-ink));
-  --tb-studio-hair:color-mix(in srgb,var(--tb-studio-ink) 15%,transparent);
-  --tb-studio-soft:color-mix(in srgb,var(--tb-studio-ink) 77%,var(--tb-studio-bg));
-  --tb-studio-selection:color-mix(in srgb,var(--tb-studio-accent) 16%,var(--tb-studio-bg));
-}
-.tb-studio :is(.workspace-ribbon,.workspace-tab-header-container,.workspace-sidedock-vault-profile,.status-bar),
-.tb-studio .workspace-leaf-content[data-type="markdown"]>.view-header,
-.tb-studio .workspace-leaf-content:is([data-type="file-explorer"],[data-type="bookmarks"],[data-type="outline"]) {
-  --background-primary:var(--tb-studio-bg);
-  --background-secondary:var(--tb-studio-bg);
-  --background-primary-alt:var(--tb-studio-low);
-  --background-secondary-alt:var(--tb-studio-low);
-  --titlebar-background:var(--tb-studio-bg);
-  --titlebar-background-focused:var(--tb-studio-bg);
-  --ribbon-background:var(--tb-studio-bg);
-  --ribbon-background-collapsed:var(--tb-studio-bg);
-  --tab-container-background:var(--tb-studio-bg);
-  --tab-background-active:var(--tb-studio-low);
-  --tab-text-color:var(--tb-studio-soft);
-  --tab-text-color-active:var(--tb-studio-ink);
-  --tab-text-color-focused-active:var(--tb-studio-ink);
-  --nav-item-color:var(--tb-studio-soft);
-  --nav-item-color-active:var(--tb-studio-accent);
-  --nav-item-color-hover:var(--tb-studio-ink);
-  --nav-item-background-active:var(--tb-studio-selection);
-  --nav-item-background-hover:var(--tb-studio-low);
-  --nav-item-color-selected:var(--tb-studio-ink);
-  --icon-color:var(--tb-studio-soft);
-  --icon-color-hover:var(--tb-studio-ink);
-  --icon-color-active:var(--tb-studio-accent);
-  --text-normal:var(--tb-studio-ink);
-  --text-muted:var(--tb-studio-soft);
-  --text-faint:var(--tb-studio-soft);
-  --background-modifier-border:var(--tb-studio-hair);
-  --background-modifier-hover:var(--tb-studio-low);
-  color:var(--tb-studio-ink);
-  background-color:var(--tb-studio-bg);
-  border-color:var(--tb-studio-hair);
-}
-.tb-studio .workspace-leaf-content[data-type="file-explorer"]>.nav-files-container {
-  background-color:var(--tb-studio-bg);
-}
-.tb-studio .workspace-tab-header-container .workspace-tab-header.is-active {
-  color:var(--tb-studio-ink);
-  background-color:var(--tb-studio-low);
-  box-shadow:inset 0 -1.5px var(--tb-studio-accent);
-}
-.tb-studio .workspace-ribbon .tb-studio-toggle[aria-pressed=true] {
-  color:var(--tb-studio-accent);
-  background:var(--tb-studio-selection);
-  border-radius:8px;
-  box-shadow:inset 0 0 0 1px var(--tb-studio-hair);
-}
-.tb-studio .workspace-leaf-content[data-type="markdown"]>.view-header {
-  --header-height:35px;
-  --header-border-width:0px;
-  --view-header-color:var(--tb-studio-soft);
-  --view-header-color-focused:var(--tb-studio-ink);
-}
-.tb-studio .workspace-leaf-content[data-type="markdown"]>.view-content:has(>.tb-writing) {
-  padding:0!important;overflow:hidden;
-}
-
-/* A continuous, opaque surface within the active assistant only. In particular,
-   leave the app's translucency, native menus, code colors and Zen view alone. */
-.tb-studio .workspace-leaf-content[data-type="claudian-view"]:not(:has(>.claudian-zen)),
-.tb-studio .workspace-leaf-content[data-type="claudian-view"]:not(:has(>.claudian-zen))>:is(.view-header,.view-content.claudian-container) {
-  --background-primary:var(--tb-studio-bg);
-  --background-secondary:var(--tb-studio-low);
-  --background-primary-alt:var(--tb-studio-low);
-  --background-secondary-alt:var(--tb-studio-bg);
-  --background-modifier-border:var(--tb-studio-hair);
-  --background-modifier-hover:var(--tb-studio-low);
-  --text-normal:var(--tb-studio-ink);
-  --text-muted:var(--tb-studio-soft);
-  --text-faint:color-mix(in srgb,var(--tb-studio-ink) 65%,var(--tb-studio-bg));
-  --icon-color:var(--tb-studio-soft);
-  --icon-color-hover:var(--tb-studio-ink);
-  --view-header-color:var(--tb-studio-soft);
-  --view-header-color-focused:var(--tb-studio-ink);
-  color:var(--tb-studio-ink);
-  background-color:var(--tb-studio-bg)!important;
-  background-image:none!important;
-}
-.tb-studio .workspace-tab-header-container:has(.workspace-tab-header.is-active[data-type="claudian-view"]),
-.tb-studio .workspace-leaf-content[data-type="claudian-view"]>.claudian-container:not(.claudian-zen) .claudian-chat-panel {
-  background-color:var(--tb-studio-bg)!important;
-  background-image:none!important;
-}
-.tb-studio .workspace-leaf-content[data-type="claudian-view"]>.claudian-container:not(.claudian-zen) :is(.claudian-input-wrapper,.claudian-session-sidebar) {
-  background-color:var(--tb-studio-low)!important;
-  background-image:none!important;
-}
-
 .tb-pref details.tb-font-pairs {
   --tb-cloud:'TB-Hui','Songti SC','STSong','Noto Serif CJK SC','SimSun',serif;
   margin:0 0 5px;

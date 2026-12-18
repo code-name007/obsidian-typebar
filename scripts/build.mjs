@@ -1,4 +1,5 @@
 // No dependency installation, shell commands or remote downloads.
+import { theme } from "./theme.mjs";
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync, lstatSync, existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -46,9 +47,14 @@ for (const dir of ["","fonts/"]) {
     if(file!=="fonts") assert(lstatSync(join(out,file)).isFile());
   }
 }
-writeFileSync(join(out,"styles.css"),css);
+const ui=theme(root,read,manifest);
+writeFileSync(join(out,"styles.css"),css+"\n"+ui.css+"\n"+read("src/appearance.css"));
 for (const [src,dst] of files) {
-  if(src==="docs/manual.md")writeFileSync(join(out,dst),read(src).replace("](../LICENSE)","](LICENSE)"));
+  if(src==="src/main.js"){
+    const code=read(src);
+    assert.equal(code.split("// @bundle-workspace").length,2);
+    writeFileSync(join(out,dst),code.replace("// @bundle-workspace",()=>ui.logic));
+  }else if(src==="docs/manual.md")writeFileSync(join(out,dst),read(src).replace("](../LICENSE)","](LICENSE)"));
   else copyFileSync(join(root,src),join(out,dst));
 }
 console.log("Built Typebar " + manifest.version + " in dist/typebar");

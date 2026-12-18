@@ -1,0 +1,161 @@
+/* Override the host only where Typebar owns the control. */
+.tb-pref .tb-pane[aria-label="界面"] {padding-block:10px 0}
+.tb-pref .tb-look-note {font:12px/1.65 var(--font-interface,system-ui);color:var(--soft);margin:10px 0 13px}
+.tb-pref .tb-look-label {font-size:13px;font-weight:550;line-height:1.5;margin-block:15px 8px;color:var(--fg)}
+.tb-pref .tb-look-toggle.tb-segments {
+  display:flex;gap:0;width:100%;padding:3px;
+  border-radius:14px;background:color-mix(in srgb,var(--fg) 7%,transparent);
+}
+.tb-pref .tb-look-toggle.tb-segments button.tb-ui-segment {
+  font-family:var(--font-interface,system-ui);letter-spacing:0;min-width:0;
+  border:0;border-radius:11px;min-height:32px;flex:1 1 0;
+}
+.tb-pref .tb-look-toggle.tb-segments .tb-selection {border-radius:11px}
+.tb-pref .tb-look-rooms {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px;padding:1px 2px 12px}
+.tb-pref button.tb-look-room {
+  width:100%;display:flex;flex-direction:column;align-items:stretch;
+  gap:6px;padding:0;min-width:0;height:auto;position:relative;
+  background:none;border:none;box-shadow:none;color:var(--fg);text-align:center;
+}
+.tb-pref .tb-look-name {font-size:13px;line-height:1.45}
+.tb-pref .tb-look-scene {
+  background:var(--room-rail);border-radius:10px;height:71px;position:relative;
+  overflow:hidden;isolation:isolate;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg) 14%,transparent);
+}
+.tb-pref .tb-look-scene::before{
+  content:"";position:absolute;inset:13px 79% 0 6%;
+  background:linear-gradient(var(--room-accent),var(--room-accent)) left top / 100% 3px no-repeat,
+    repeating-linear-gradient(transparent 0 6px,color-mix(in srgb,var(--room-accent) 51%,transparent) 6px 7px) left top / 95% 34px no-repeat;
+}
+.tb-pref .tb-look-scene::after{
+  content:"";position:absolute;inset:4px 52% auto 29%;height:6px;
+  border-radius:7px;background:var(--room-panel);box-shadow:0 0 0 1px #15100b17;
+}
+.tb-pref .tb-look-page {
+  display:grid;place-items:center;position:absolute;inset:14px 6% 0 25%;font-size:25px;
+  line-height:1.2;color:var(--room-ink);background:var(--room-page);
+  font-style:normal;border-radius:5px 5px 0 0;box-shadow:0 1px 6px #180f0927;
+}
+.tb-pref [data-room=lantern] .tb-look-page {background:radial-gradient(ellipse 60% 112% at 50% 3%,#ffe6b1,var(--room-page) 47%,#968371)}
+.tb-pref [data-room=cedar] .tb-look-page {background:radial-gradient(ellipse 67% 90% at 43% 12%,#384640,var(--room-page))}
+.tb-pref [data-room=press] .tb-look-page {border-top:3px double var(--room-accent)}
+.tb-pref [data-room=snow] .tb-look-page {background:linear-gradient(127deg,#fafcfe,var(--room-page) 67%)}
+.tb-pref .tb-look-check {display:none}
+.tb-pref button.tb-look-room[aria-pressed=true] .tb-look-check {
+  position:absolute;top:6px;right:6px;width:18px;height:18px;display:grid;place-items:center;
+  border-radius:50%;font:600 11px/1 system-ui;background:var(--fg);color:var(--pu);box-shadow:0 1px 3px #0002;
+}
+.tb-pref button.tb-look-room[aria-pressed=true] .tb-look-name {color:var(--gold);font-weight:600}
+.tb-pref button.tb-look-room:hover .tb-look-scene {outline:1px solid var(--soft);outline-offset:1px}
+.tb-pref button.tb-look-room[aria-pressed=true] .tb-look-scene {outline:1.5px solid var(--gold);outline-offset:2px}
+.tb-pref button.tb-appearance-switch {width:100%;min-height:54px}
+.tb-pref .tb-appearance-switch .tb-choice {text-align:left}
+.tb-pref .tb-appearance-switch .tb-choice small {white-space:normal}
+.tb-pref button.tb-look-room:focus-visible,.tb-pref .tb-look-toggle button:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+@media(pointer:coarse){
+  .tb-pref .tb-look-toggle.tb-segments button.tb-ui-segment {min-height:42px}
+}
+@container(max-width:420px){
+  .tb-pref .tb-nav.tb-segments .tb-tab,.tb-pref .tb-look-toggle.tb-segments .tb-ui-segment {font-size:11px;padding-inline:0}
+}
+.workspace-leaf-content[data-type=markdown]>.view-content:has(>.tb-writing){padding:0!important;overflow:hidden}
+.tb-studio {--tb-studio-low:var(--tb-v-panel);--tb-studio-soft:var(--tb-v-muted);--tb-studio-hair:var(--tb-v-rule)}
+[data-tb-ui=global] :is(.tb-pref,.tb-dialog,.tbk-modal):not(.tb-writing *){
+  --pu:var(--tb-v-base);--well:var(--tb-v-panel);--fg:var(--tb-v-ink);
+  --line:var(--tb-v-rule);--soft:var(--tb-v-muted);--gold:var(--tb-v-accent);
+  color-scheme:var(--tb-v-scheme);color:var(--tb-v-ink);
+}
+.tb-writing[data-tb-glass=light] .tb-glass {--tb-glass-blur:12px}
+.tb-writing[data-tb-glass=regular] .tb-glass {--tb-glass-blur:18px;--tb-frost:calc(.47 + .53 * var(--tb-glass-strength))}
+.tb-writing[data-tb-glass=heavy] .tb-glass {--tb-glass-blur:26px;--tb-frost:calc(.78 + .22 * var(--tb-glass-strength))}
+:is(.tb-writing,.tb-dialog,.tbk-modal,.tb-pref)[data-tb-glass=off] :is(.tb-glass,.tb-segments,.tb-selection),
+:is(.tb-writing,.tb-dialog,.tbk-modal,.tb-pref)[data-tb-glass=off] :is(.tb-glass,.tb-segments,.tb-selection)::before,
+:is(.tb-writing,.tb-dialog,.tbk-modal,.tb-pref)[data-tb-glass=off] :is(.tb-glass,.tb-segments,.tb-selection)::after,
+:is(.tb-dialog,.tbk-modal)[data-tb-glass=off].tb-glass {
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  --tb-frost:1!important;--tb-curve:brightness(1)!important;
+}
+.tb-writing[data-tb-glass=off] .tb-glass {
+  background:var(--tb-panel)!important;color:var(--tb-label)!important;box-shadow:0 0 0 1px var(--tb-border)!important;
+}
+.tb-writing[data-tb-glass=off] .tb-glass::before,.tb-writing[data-tb-glass=off] .tb-glass::after {
+  display:none!important
+}
+:is(.tb-writing,.tb-dialog,.tbk-modal,.tb-pref):is([data-tb-still],[data-tb-glass=off]) :is(.tb-glass,.tb-glass *,.tb-segments,.tb-selection,.tb-tab,.tb-side,.tb-quick) {
+  transition:none!important;animation:none!important;scale:none!important
+}
+
+/* Use the actual base ink and paper for the host-following tools. The native
+   palette is never written into the saved per-paper colour triples. */
+.markdown-source-view.mod-cm6.tb-writing[data-tb-tone][data-tb-native] {
+  --tb-glass-color:var(--tb-native-rgb);
+  --tb-panel:rgb(var(--tb-native-rgb));
+  --tb-label:var(--tb-native-ink);
+  --tb-emphasis:var(--tb-native-button);
+  --tb-glass-ui:var(--tb-label);
+  --tb-panel-black:var(--tb-panel);
+  --tb-panel-low:color-mix(in srgb,var(--tb-panel) 94%,var(--tb-label));
+  --tb-panel-high:color-mix(in srgb,var(--tb-panel) 89%,var(--tb-label));
+  --tb-selected:color-mix(in srgb,var(--tb-panel) 82%,var(--tb-emphasis));
+  --tb-border:color-mix(in srgb,var(--tb-panel) 81%,var(--tb-label));
+  --tb-hint:color-mix(in srgb,var(--tb-panel) 21%,var(--tb-label));
+}
+.markdown-source-view.mod-cm6.tb-writing[data-tb-paper=snow][data-tb-tone=light]:not([data-tb-native]) {
+  --tb-glass-color:244 248 252;--tb-label:#202F42;--tb-hint:#4c6077;--tb-emphasis:#2b587a;
+  --tb-panel:#f3f7fa;--tb-panel-low:#e1e8ef;--tb-panel-high:#fafbfc;--tb-border:#c0cedd;
+  --tb-selected:#d6e4ef;--tb-glass-ui:#213448;--tb-glass-hover:34 60 84;
+}
+.tb-writing[data-tb-native].tb-folio {
+  --tb-desk-edge:color-mix(in srgb,var(--tb-panel) 75%,black);
+  --tb-desk-light:var(--tb-panel-low);
+}
+.markdown-source-view.mod-cm6.tb-writing.tb-folio[data-tb-native][data-tb-paper] {
+  background:radial-gradient(ellipse 80% 110% at 50% 23%,var(--tb-panel-low),color-mix(in srgb,var(--tb-panel) 70%,black))!important;
+}
+[data-tb-ui=global] :is(.tbk-modal,.tb-dialog).modal.tb-glass,
+[data-tb-ui=global] .tbk-modal .tbk-box {
+  --tb-glass-color:var(--tb-v-rgb);--tb-glass-ui:var(--tb-v-ink);
+  --tb-panel-black:var(--tb-v-base);
+  --board:var(--tb-v-panel);--mid:var(--tb-v-muted);--pale:var(--tb-v-ink);
+  --faint:var(--tb-v-rule);--gold:var(--tb-v-accent);color:var(--tb-v-ink);
+}
+[data-tb-ui=global] .tbk-modal.tb-glass .tbk-box .tbk-card {background:var(--tb-v-sheet);color:var(--tb-v-ink)}
+[data-tb-ui=global] .tbk-modal.tb-glass .tbk-box .tbk-card[aria-pressed=true] {
+  border-color:var(--tb-v-accent);background:var(--tb-v-selected)
+}
+:is(.tbk-modal,.tb-dialog).modal.tb-glass[data-tb-glass=off] {
+  background:rgb(var(--tb-glass-color))!important;
+}
+:is(.tbk-modal,.tb-dialog).modal.tb-glass[data-tb-glass=off]::before,
+:is(.tbk-modal,.tb-dialog).modal.tb-glass[data-tb-glass=off]::after {display:none}
+:is(.tbk-modal,.tb-dialog).modal.tb-glass[data-tb-glass=light] {--tb-glass-blur:15px;--tb-frost:calc(.72 + .28 * var(--tb-glass-strength))}
+:is(.tbk-modal,.tb-dialog).modal.tb-glass[data-tb-glass=regular] {--tb-glass-blur:20px;--tb-frost:calc(.68 + .32 * var(--tb-glass-strength))}
+:is(.tbk-modal,.tb-dialog).modal.tb-glass[data-tb-glass=heavy] {--tb-glass-blur:27px;--tb-frost:calc(.85 + .15 * var(--tb-glass-strength))}
+.tb-writing[data-tb-glass=light]>.tb-side.tb-glass {--tb-glass-blur:15px;--tb-frost:calc(.66 + .34 * var(--tb-glass-strength))}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active),(prefers-contrast:more){
+  :is(.tbk-modal,.tb-dialog).modal.tb-glass,
+  .tb-writing[data-tb-glass] .tb-glass {--tb-frost:1!important;--tb-glass-blur:0px!important}
+}
+
+.tb-pref .tb-actions:has(.tb-look-save:not([hidden])) {
+  display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;
+}
+.tb-pref .tb-actions button.tb-look-save {
+  margin-left:auto;color:var(--gold);font:550 12px/1.45 var(--font-interface,system-ui);
+  min-height:31px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);box-shadow:none;
+  background:color-mix(in srgb,var(--gold) 8%,transparent);
+}
+.tb-pref .tb-actions button.tb-look-save:hover {background:color-mix(in srgb,var(--gold) 16%,transparent)}
+.tb-pref .tb-actions:has(>.tb-reset[hidden]):has(>.tb-look-save[hidden]) {margin-top:0}
+.tb-pref .tb-look-label {margin-block:10px 6px}
+.tb-pref .tb-look-note {margin-block:7px 10px}
+.tb-pref .tb-look-rooms {gap:8px 13px;padding-bottom:5px}
+.tb-pref .tb-look-scene {height:64px}
+.tb-writing .tb-side.tb-glass .tb-pref button.tb-appearance-switch {min-height:49px;padding-block:6px}
+:is(.tb-writing,.tb-dialog,.tbk-modal,.tb-pref)[data-tb-lite] :is(.tb-glass,.tb-segments,.tb-selection),
+:is(.tb-writing,.tb-dialog,.tbk-modal,.tb-pref)[data-tb-lite] .tb-glass::before,
+:is(.tb-dialog,.tbk-modal)[data-tb-lite].tb-glass::before {
+  --tb-frost:1!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}

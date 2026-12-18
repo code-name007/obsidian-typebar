@@ -1,0 +1,62 @@
+{
+  "lantern": {
+    "name": "一盏残灯",
+    "paper": "folio",
+    "tone": "dark",
+    "base": "#241E1A",
+    "rail": "#2C241F",
+    "panel": "#382D26",
+    "ink": "#F1E7D8",
+    "muted": "#C4B3A1",
+    "accent": "#F0BF85",
+    "accentInk": "#352216",
+    "tint": "#874E2E",
+    "paperColor": "#EEDABB",
+    "sample": "#4A3222"
+  },
+  "cedar": {
+    "name": "松间夜读",
+    "paper": "cedar",
+    "tone": "dark",
+    "base": "#13221F",
+    "rail": "#192C27",
+    "panel": "#263A33",
+    "ink": "#F0ECD9",
+    "muted": "#BACDBF",
+    "accent": "#E3BE86",
+    "accentInk": "#2C2316",
+    "tint": "#42735D",
+    "paperColor": "#142722",
+    "sample": "#EDE6CC"
+  },
+  "press": {
+    "name": "旧刊初印",
+    "paper": "press",
+    "tone": "light",
+    "base": "#EFE8DC",
+    "rail": "#E8DFD1",
+    "panel": "#FBF5E9",
+    "ink": "#332B25",
+    "muted": "#69594C",
+    "accent": "#8C3C2A",
+    "accentInk": "#FFFAF5",
+    "tint": "#B27850",
+    "paperColor": "#F2E5CE",
+    "sample": "#30261F"
+  },
+  "snow": {
+    "name": "雪夜书斋",
+    "paper": "snow",
+    "tone": "light",
+    "base": "#E7ECF1",
+    "rail": "#DEE6EE",
+    "panel": "#F6F9FC",
+    "ink": "#202F42",
+    "muted": "#506479",
+    "accent": "#2B587A",
+    "accentInk": "#F6FAFF",
+    "tint": "#749CBC",
+    "paperColor": "#DDE1E4",
+    "sample": "#24313B"
+  }
+}

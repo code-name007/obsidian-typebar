@@ -1,9 +1,9 @@
 {
   "id": "typebar",
   "name": "铅字",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "minAppVersion": "1.8.7",
-  "description": "用纸墨、灯光和离线字库沉浸写作，保留文件切换与智能体侧栏。",
+  "description": "沉浸写作与全局主题联动。四套界面、液态玻璃、纸面灯光、离线字库与手绘伴写。",
   "author": "Typebar",
   "isDesktopOnly": false,
   "authorUrl": "https://github.com/code-name007/obsidian-typebar"
